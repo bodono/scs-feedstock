@@ -90,13 +90,16 @@ tests:
       source:
         - test/
     script:
-      - if: not ppc64le
-        then:
-          - pytest test/ -v
-        else:
-          # NOTE: test suite is skipped on ppc due to bugs in QEMU code that cause
-          # CI to fail, even though the tests should run through on native hardware
-          - echo "Skipping tests on ppc64le due to QEMU bugs"
+      interpreter: python
+      content:
+        - import os
+        - import pytest
+        - 'tests_to_skip = "_not_a_real_test"'
+        # MKL 2026.2 doesn't guarantee exact reproducibility, c.f.
+        # https://github.com/conda-forge/intel_repack-feedstock/issues/149
+        - if: win
+          then: 'tests_to_skip += " or test_two_instances_same_problem_identical_result"'
+        - 'pytest.main(["test/", "-v", "-k", f"not ({tests_to_skip})"])'
 
 about:
   homepage: https://github.com/bodono/scs-python
